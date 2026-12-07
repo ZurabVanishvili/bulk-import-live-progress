@@ -23,6 +23,7 @@ create index ix_import_job_created on import_job (created_at desc);
 create index ix_import_job_owner_created on import_job (owner, created_at desc);
 
 create table import_error (
+    id         bigserial    primary key,
     job_id     uuid         not null references import_job (id) on delete cascade,
     row_number bigint       not null,
     field      varchar(64)  not null,
