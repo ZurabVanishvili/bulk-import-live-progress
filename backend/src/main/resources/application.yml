@@ -1,0 +1,50 @@
+spring:
+  application:
+    name: bulk-import
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5435/bulkimport}
+    username: ${DB_USER:bulkimport}
+    password: ${DB_PASSWORD:bulkimport}
+    hikari:
+      maximum-pool-size: 10
+      data-source-properties:
+        # Lets the PostgreSQL driver rewrite JDBC batches into multi-row INSERTs.
+        reWriteBatchedInserts: true
+  servlet:
+    multipart:
+      max-file-size: 200MB
+      max-request-size: 200MB
+  jackson:
+    default-property-inclusion: always
+
+server:
+  port: 8080
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+app:
+  import:
+    # Uploaded files are copied here and stream-parsed from disk; must survive restarts to allow resume.
+    storage-dir: ${IMPORT_STORAGE_DIR:${java.io.tmpdir}/bulk-import}
+    chunk-size: ${IMPORT_CHUNK_SIZE:1000}
+    jdbc-batch-size: ${IMPORT_JDBC_BATCH_SIZE:500}
+    workers: ${IMPORT_WORKERS:2}
+    queue-capacity: ${IMPORT_QUEUE_CAPACITY:10}
+    # Demo-only pacing so the progress bar is visible in recordings. OFF (0ms) by default; never used for benchmarks.
+    demo-throttle-per-chunk: ${IMPORT_DEMO_THROTTLE_PER_CHUNK:0ms}
+  security:
+    # Demo credentials. Override through the environment (see .env.example).
+    user-password: ${DEMO_USER_PASSWORD:demo-user-pass}
+    admin-password: ${DEMO_ADMIN_PASSWORD:demo-admin-pass}
+  websocket:
+    # Extra allowed browser origins for the STOMP endpoint (same-origin is always allowed).
+    allowed-origins: ${WS_ALLOWED_ORIGINS:}
