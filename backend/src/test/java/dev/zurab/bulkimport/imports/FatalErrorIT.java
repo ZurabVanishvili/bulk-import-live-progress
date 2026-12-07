@@ -14,7 +14,7 @@ class FatalErrorIT extends IntegrationTest {
 
     @Test
     void fatalErrorRollsBackOnlyTheCurrentChunkAndFailsTheJob() {
-        // Chunk size 100, JDBC batch 40: rows 101..160 are already flushed to the database inside the second
+        // Chunk size 100, JDBC batch 40: rows 101..140 are already flushed to the database inside the second
         // chunk's transaction when the parser hits the unterminated quote on row 170.
         StringBuilder csv = new StringBuilder(CsvFixture.HEADER).append('\n');
         for (long row = 1; row <= 300; row++) {
