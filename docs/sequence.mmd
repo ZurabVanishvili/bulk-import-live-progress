@@ -1,0 +1,49 @@
+sequenceDiagram
+    autonumber
+    actor U as User (browser)
+    participant API as ImportController / ImportService
+    participant FS as UploadStorage (disk)
+    participant EX as Bounded executor
+    participant W as ImportWorker
+    participant DB as PostgreSQL
+    participant B as STOMP broker
+
+    U->>API: POST /api/imports (multipart, CSRF header)
+    API->>FS: stream file to disk, count lines
+    API->>FS: read and check header
+    API->>DB: INSERT import_job (QUEUED, total)
+    API->>EX: execute(job)
+    alt worker pool and queue full
+        EX-->>API: TaskRejectedException
+        API->>DB: DELETE job (and staged file)
+        API-->>U: 503 ProblemDetail + Retry-After
+    else accepted
+        API-->>U: 202 Accepted {jobId}
+    end
+    U->>B: SUBSCRIBE /user/queue/imports/{jobId}
+    Note over B: ImportSubscriptionInterceptor:<br/>owner or ADMIN, else ERROR frame
+    EX->>W: run(jobId)
+    W->>DB: QUEUED -> RUNNING
+    W->>FS: open reader, skip rows up to checkpoint
+    loop every chunk (default 1000 rows)
+        W->>DB: BEGIN
+        W->>DB: batch INSERT customer (every 500 valid rows)
+        W->>DB: batch INSERT import_error (invalid rows)
+        W->>DB: UPDATE import_job SET last_committed_row, failed_rows
+        W->>DB: COMMIT
+        W->>B: {processed, total, failed, rowsPerSec, status}
+        B-->>U: progress message
+        opt cancel requested
+            W->>DB: RUNNING -> CANCELLED
+        end
+    end
+    alt fatal error (e.g. malformed CSV)
+        W->>DB: ROLLBACK current chunk, RUNNING -> FAILED
+    else end of file
+        W->>DB: RUNNING -> COMPLETED
+    end
+    W->>B: final status message
+    U->>API: GET /api/imports/{id}/errors
+    API->>DB: stream import_error (cursor)
+    API-->>U: text/csv (row, field, reason)
+    Note over W,DB: After a crash or shutdown: startup marks RUNNING jobs INTERRUPTED.<br/>POST /resume continues after last_committed_row, so no row is inserted twice.

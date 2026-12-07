@@ -1,0 +1,32 @@
+flowchart LR
+    browser["Browser<br/>React 18 + TypeScript<br/>@stomp/stompjs"]
+
+    subgraph compose["docker compose (project bulk-import)"]
+        nginx["nginx :8083<br/>static SPA + reverse proxy"]
+        subgraph backend["Spring Boot 3.5 backend :8082"]
+            security["Spring Security<br/>session login, SPA CSRF cookie"]
+            api["ImportController<br/>REST + ProblemDetail"]
+            service["ImportService<br/>ownership checks"]
+            storage["UploadStorage<br/>stream to disk + line count"]
+            executor["ThreadPoolTaskExecutor<br/>bounded queue, 503 when full"]
+            worker["ImportWorker<br/>stream-parse, validate,<br/>chunk tx + JDBC batches + checkpoint"]
+            broker["STOMP simple broker<br/>/user/queue/imports/{jobId}"]
+            interceptor["ImportSubscriptionInterceptor<br/>owner or ADMIN only"]
+            recovery["ImportRecovery<br/>RUNNING -> INTERRUPTED at startup"]
+        end
+        disk[("upload volume<br/>/data/imports")]
+        db[("PostgreSQL 16<br/>import_job, customer,<br/>import_error")]
+    end
+
+    browser -- "HTTP / REST" --> nginx
+    browser <-. "WebSocket (STOMP)" .-> nginx
+    nginx --> security --> api --> service
+    nginx -.-> broker
+    service --> storage --> disk
+    service --> executor --> worker
+    worker -- "reads" --> disk
+    worker -- "chunk transaction" --> db
+    worker -- "progress" --> broker
+    interceptor -. "guards SUBSCRIBE" .- broker
+    service --> db
+    recovery --> db
