@@ -1,0 +1,24 @@
+# Java / Maven
+target/
+*.class
+.mvn/wrapper/maven-wrapper.jar
+
+# Node
+node_modules/
+dist/
+frontend/test-results/
+frontend/playwright-report/
+frontend/e2e/.media-tmp/
+frontend/blob-report/
+
+# Generated data
+data/
+*.csv
+!backend/src/test/resources/**/*.csv
+
+# Local env / IDE
+.env
+.idea/
+*.iml
+.vscode/
+.DS_Store
