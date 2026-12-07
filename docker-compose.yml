@@ -1,0 +1,53 @@
+name: bulk-import
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: bulkimport
+      POSTGRES_USER: ${DB_USER:-bulkimport}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-bulkimport}
+    ports:
+      - "5435:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d bulkimport"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  backend:
+    build: ./backend
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/bulkimport
+      DB_USER: ${DB_USER:-bulkimport}
+      DB_PASSWORD: ${DB_PASSWORD:-bulkimport}
+      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-demo-user-pass}
+      DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:-demo-admin-pass}
+      IMPORT_CHUNK_SIZE: ${IMPORT_CHUNK_SIZE:-1000}
+      IMPORT_JDBC_BATCH_SIZE: ${IMPORT_JDBC_BATCH_SIZE:-500}
+      # Demo recordings only; keep at 0ms for normal use and for benchmarks.
+      IMPORT_DEMO_THROTTLE_PER_CHUNK: ${IMPORT_DEMO_THROTTLE_PER_CHUNK:-0ms}
+    ports:
+      - "8082:8080"
+    volumes:
+      - imports:/data/imports
+    mem_limit: 768m
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8083:80"
+    mem_limit: 64m
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  imports:
