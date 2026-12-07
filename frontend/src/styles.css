@@ -74,7 +74,7 @@ button:hover, .button-link:hover { background: #f3f4f6; }
 .jobs td { padding: 12px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
 .jobs .num { text-align: right; font-variant-numeric: tabular-nums; }
 .jobs .file { max-width: 260px; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
-.jobs .actions { display: flex; gap: 8px; justify-content: flex-end; }
+.jobs .actions { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
 .col-progress { width: 30%; }
 .failed { color: var(--danger); font-weight: 600; }
 .empty { padding: 12px 0; }

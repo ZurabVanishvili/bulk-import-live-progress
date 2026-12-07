@@ -22,7 +22,7 @@ test('user signs in, uploads a CSV, sees live progress and downloads the error r
   await expect(row).toHaveAttribute('data-status', 'COMPLETED', { timeout: 90_000 })
   await expect(row.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100')
   await expect(row.getByTestId('failed-count')).toHaveText(file.invalid.toLocaleString('en-US'))
-  // rows/s is only delivered over STOMP, so a value here proves live messages reached the page.
+  // The page does not poll: status changes after the upload reach it only through STOMP messages.
   await expect(row.getByTestId('rows-per-sec')).toHaveText(/^[\d,]+$/)
 
   const downloadPromise = page.waitForEvent('download')
